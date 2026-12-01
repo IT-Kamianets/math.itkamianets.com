@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
+import { onAuthStateChanged, signInAnonymously, type User } from 'firebase/auth';
 import { Link, useSearchParams } from 'react-router-dom';
 import { exercises, type Exercise } from '../data/exercises';
 import { topics } from '../data/topics';
@@ -10,10 +10,10 @@ import MathText from './MathText';
 type PracticeSessionProps = {
   items: Exercise[];
   topicTitle?: string;
-  userId: string;
+  getUserId: () => Promise<string>;
 };
 
-function PracticeSession({ items, topicTitle, userId }: PracticeSessionProps) {
+function PracticeSession({ items, topicTitle, getUserId }: PracticeSessionProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [savingAnswer, setSavingAnswer] = useState(false);
@@ -97,8 +97,9 @@ function PracticeSession({ items, topicTitle, userId }: PracticeSessionProps) {
 
                   setSavingAnswer(true);
                   setSaveError(false);
-                  void getUserStats(userId)
-                    .then((stats) => saveUserStats(userId, {
+                  void getUserId()
+                    .then((userId) => getUserStats(userId).then((stats) => ({ userId, stats })))
+                    .then(({ userId, stats }) => saveUserStats(userId, {
                       xp: stats.xp + 10,
                       solvedTasks: stats.solvedTasks + 1,
                     }))
@@ -166,32 +167,45 @@ function ProgressBar({ current, total }: { current: number; total: number }) {
   );
 }
 
+let practiceUserPromise: Promise<User> | null = null;
+let authInitialized = false;
+
+function ensurePracticeUser(): Promise<User> {
+  if (auth.currentUser) return Promise.resolve(auth.currentUser);
+  if (practiceUserPromise) return practiceUserPromise;
+  if (authInitialized) return signInAnonymously(auth).then(({ user }) => user);
+
+  practiceUserPromise = new Promise<User>((resolve, reject) => {
+    let unsubscribe = () => {};
+    unsubscribe = onAuthStateChanged(auth, (user) => {
+      unsubscribe();
+      authInitialized = true;
+      if (user) {
+        resolve(user);
+      } else {
+        void signInAnonymously(auth).then(({ user: anonymousUser }) => resolve(anonymousUser), reject);
+      }
+    }, (error) => {
+      unsubscribe();
+      reject(error);
+    });
+  }).then((user) => {
+    practiceUserPromise = null;
+    return user;
+  }, (error: unknown) => {
+    practiceUserPromise = null;
+    throw error;
+  });
+  return practiceUserPromise;
+}
+
 export default function Practice() {
-  const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
 
-  useEffect(() => onAuthStateChanged(auth, (user) => {
-    if (user) {
-      setUserId(user.uid);
-      setAuthReady(true);
-      return;
-    }
-
-    void signInAnonymously(auth).then(
-      ({ user: anonymousUser }) => {
-        setUserId(anonymousUser.uid);
-        setAuthReady(true);
-      },
-      () => {
-        setAuthError(true);
-        setAuthReady(true);
-      },
-    );
-  }, () => {
-    setAuthError(true);
-    setAuthReady(true);
-  }), []);
+  useEffect(() => {
+    // Authentication runs in the background; the exercise list is already local.
+    void ensurePracticeUser().catch(() => setAuthError(true));
+  }, []);
 
   const [searchParams] = useSearchParams();
   const topicId = searchParams.get('topic');
@@ -210,20 +224,15 @@ export default function Practice() {
 
   const sessionItems = topicId ? exercises.filter((exercise) => exercise.topicId === topicId) : exercises;
 
-  if (!authReady || !userId) {
-    return <section className="mx-auto w-full max-w-2xl px-5 py-16 text-center text-slate-500">Підготовка практики…</section>;
-  }
-
-  if (authError) {
-    return <section role="alert" className="mx-auto w-full max-w-2xl px-5 py-16 text-center text-rose-700">Не вдалося зберегти сесію. Перевір з’єднання та онови сторінку.</section>;
-  }
-
   return (
-    <PracticeSession
-      key={topicId ?? 'all-topics'}
-      items={sessionItems}
-      topicTitle={selectedTopic?.title}
-      userId={userId}
-    />
+    <div className="w-full">
+      {authError && <p role="status" className="mx-auto mt-4 max-w-3xl px-5 text-center text-sm text-amber-700">Не вдалося увійти автоматично. Практику можна продовжити, але прогрес не збережеться, доки не буде з’єднання.</p>}
+      <PracticeSession
+        key={topicId ?? 'all-topics'}
+        items={sessionItems}
+        topicTitle={selectedTopic?.title}
+        getUserId={async () => (await ensurePracticeUser()).uid}
+      />
+    </div>
   );
 }
