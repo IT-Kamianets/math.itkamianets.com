@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { linkWithPopup, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { Link } from 'react-router-dom';
 import { auth, googleAuthProvider } from '../firebase';
+import { getUserStats, type UserStats } from '../services/statsService';
 
 const achievements = [
   { icon: '🏆', title: 'Перший крок', description: 'Пройдено перше завдання', unlocked: true },
@@ -26,6 +27,9 @@ function getAuthErrorMessage(error: unknown) {
       return 'Цей домен ще не дозволений у налаштуваннях Firebase Authentication.';
     case 'auth/operation-not-allowed':
       return 'Вхід через Google ще не ввімкнено у Firebase Authentication.';
+    case 'auth/credential-already-in-use':
+    case 'auth/account-exists-with-different-credential':
+      return 'Цей Google-акаунт уже пов’язаний з іншим профілем. Увійди в нього окремо.';
     default:
       return 'Не вдалося виконати вхід. Перевір з’єднання та спробуй ще раз.';
   }
@@ -36,12 +40,25 @@ export default function Profile() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [stats, setStats] = useState<UserStats>({ xp: 0, solvedTasks: 0 });
+  const [statsLoading, setStatsLoading] = useState(true);
 
   useEffect(() => onAuthStateChanged(
     auth,
     (currentUser) => {
       setUser(currentUser);
       setAuthLoading(false);
+      if (!currentUser) {
+        setStats({ xp: 0, solvedTasks: 0 });
+        setStatsLoading(false);
+        return;
+      }
+
+      setStatsLoading(true);
+      void getUserStats(currentUser.uid)
+        .then(setStats)
+        .catch(() => setAuthError('Не вдалося завантажити прогрес. Перевір з’єднання та онови сторінку.'))
+        .finally(() => setStatsLoading(false));
     },
     (error) => {
       setAuthError(getAuthErrorMessage(error));
@@ -49,12 +66,20 @@ export default function Profile() {
     },
   ), []);
 
+  const level = Math.floor(stats.xp / 100) + 1;
+  const xpInLevel = stats.xp % 100;
+  const xpToNextLevel = 100 - xpInLevel;
+
   async function handleGoogleSignIn() {
     setAuthError(null);
     setAuthBusy(true);
 
     try {
-      await signInWithPopup(auth, googleAuthProvider);
+      if (auth.currentUser?.isAnonymous) {
+        await linkWithPopup(auth.currentUser, googleAuthProvider);
+      } else {
+        await signInWithPopup(auth, googleAuthProvider);
+      }
     } catch (error) {
       setAuthError(getAuthErrorMessage(error));
     } finally {
@@ -82,7 +107,7 @@ export default function Profile() {
           <span className="text-sm font-bold uppercase tracking-wider text-orange-500">Твій простір</span>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-800 sm:text-4xl">Мій профіль</h1>
         </div>
-        {user ? (
+        {user && !user.isAnonymous ? (
           <button
             type="button"
             onClick={handleSignOut}
@@ -99,7 +124,7 @@ export default function Profile() {
             className="button button--primary inline-flex items-center justify-center gap-2 disabled:cursor-wait disabled:opacity-60"
           >
             <span className="grid size-6 place-items-center rounded-full bg-white text-sm font-extrabold text-blue-600" aria-hidden="true">G</span>
-            {authLoading ? 'Перевіряємо вхід…' : authBusy ? 'Входимо…' : 'Увійти через Google'}
+            {authLoading ? 'Перевіряємо вхід…' : authBusy ? 'Входимо…' : user?.isAnonymous ? 'Увійти через Google, щоб зберегти прогрес' : 'Увійти через Google'}
           </button>
         )}
       </header>
@@ -112,22 +137,22 @@ export default function Profile() {
 
       <article className="rounded-3xl border border-slate-100 bg-white p-6 shadow-lg sm:p-8 md:p-10">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
-          <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-orange-500 text-5xl shadow-lg shadow-orange-200 sm:size-28 sm:text-6xl" aria-label={user?.displayName ? `Аватар: ${user.displayName}` : 'Аватар: лисеня'}>
-            {user?.photoURL ? (
+          <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-orange-500 text-5xl shadow-lg shadow-orange-200 sm:size-28 sm:text-6xl" aria-label={user?.photoURL && !user.isAnonymous && user.displayName ? `Аватар: ${user.displayName}` : 'Аватар: лисеня'}>
+            {user?.photoURL && !user.isAnonymous ? (
               <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
             ) : '🦊'}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">{user?.displayName || 'Юний Математик'}</h2>
-              <span className="rounded-full bg-orange-50 px-3 py-1 text-sm font-bold text-orange-600">Рівень 5</span>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">{user && !user.isAnonymous ? user.displayName || 'Учень MathLearn' : 'Юний Математик'}</h2>
+              <span className="rounded-full bg-orange-50 px-3 py-1 text-sm font-bold text-orange-600">Рівень {level}</span>
             </div>
-            <p className="mt-2 text-slate-500">7 клас <span className="px-1 text-slate-300" aria-hidden="true">·</span> {user?.email || 'Продовжуй відкривати математику'}</p>
+            <p className="mt-2 text-slate-500">7 клас <span className="px-1 text-slate-300" aria-hidden="true">·</span> {user && !user.isAnonymous ? user.email || 'Продовжуй відкривати математику' : 'Продовжуй відкривати математику'}</p>
 
             <div className="mt-6 max-w-2xl">
               <div className="mb-2 flex items-center justify-between gap-3 text-sm">
                 <span className="font-semibold text-slate-700">Досвід до наступного рівня</span>
-                <span className="font-bold text-orange-600">225 / 375 XP</span>
+                <span className="font-bold text-orange-600">{statsLoading ? 'Завантаження…' : `${xpInLevel} / 100 XP`}</span>
               </div>
               <div
                 className="h-3 overflow-hidden rounded-full bg-orange-100"
@@ -135,11 +160,12 @@ export default function Profile() {
                 aria-label="Прогрес до наступного рівня"
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-valuenow={60}
+                aria-valuenow={xpInLevel}
               >
-                <div className="h-full w-3/5 rounded-full bg-orange-500" />
+                <div className="h-full rounded-full bg-orange-500 transition-[width]" style={{ width: `${xpInLevel}%` }} />
               </div>
-              <p className="mt-2 text-sm text-slate-500">До наступного рівня залишилося <span className="font-bold text-slate-700">150 XP</span></p>
+              <p className="mt-2 text-sm text-slate-500">До наступного рівня залишилося <span className="font-bold text-slate-700">{statsLoading ? '…' : `${xpToNextLevel} XP`}</span></p>
+              <p className="mt-2 text-sm font-semibold text-slate-600">Розв’язано задач: {statsLoading ? '…' : stats.solvedTasks}</p>
             </div>
           </div>
         </div>

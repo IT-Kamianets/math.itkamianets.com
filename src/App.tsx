@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Route, Routes, useNavigate } from 'react-router-dom';
 import Button from './components/Button';
 import Home from './components/Home';
+import Glossary from './components/Glossary';
 import Navbar from './components/Navbar';
 import Practice from './components/Practice';
 import Theory from './components/Theory';
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/practice" element={<Practice />} />
           <Route path="/theory" element={<Theory />} />
           <Route path="/theory/:topicId" element={<Theory />} />
+          <Route path="/glossary" element={<Glossary />} />
           <Route
             path="/profile"
             element={(

@@ -1,17 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import { Link, useSearchParams } from 'react-router-dom';
 import { exercises, type Exercise } from '../data/exercises';
 import { topics } from '../data/topics';
+import { auth } from '../firebase';
+import { getUserStats, saveUserStats } from '../services/statsService';
 import MathText from './MathText';
 
 type PracticeSessionProps = {
   items: Exercise[];
   topicTitle?: string;
+  userId: string;
 };
 
-function PracticeSession({ items, topicTitle }: PracticeSessionProps) {
+function PracticeSession({ items, topicTitle, userId }: PracticeSessionProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
+  const [savingAnswer, setSavingAnswer] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const total = items.length;
   const currentExercise = items[currentIndex];
   const isComplete = currentIndex >= total;
@@ -81,9 +87,25 @@ function PracticeSession({ items, topicTitle }: PracticeSessionProps) {
               <button
                 key={option}
                 type="button"
-                disabled={selectedAnswer !== null}
+                disabled={selectedAnswer !== null || savingAnswer}
                 aria-pressed={isSelected}
-                onClick={() => setSelectedAnswer(option)}
+                onClick={() => {
+                  if (option !== currentExercise.correctAnswer) {
+                    setSelectedAnswer(option);
+                    return;
+                  }
+
+                  setSavingAnswer(true);
+                  setSaveError(false);
+                  void getUserStats(userId)
+                    .then((stats) => saveUserStats(userId, {
+                      xp: stats.xp + 10,
+                      solvedTasks: stats.solvedTasks + 1,
+                    }))
+                    .then(() => setSelectedAnswer(option))
+                    .catch(() => setSaveError(true))
+                    .finally(() => setSavingAnswer(false));
+                }}
                 className={`flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-default ${stateClass}`}
               >
                 <span className="grid size-7 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-bold text-slate-500" aria-hidden="true">
@@ -104,6 +126,9 @@ function PracticeSession({ items, topicTitle }: PracticeSessionProps) {
             <p className="mt-1 text-sm leading-relaxed"><MathText text={currentExercise.explanation} /></p>
           </div>
         )}
+
+        {saveError && <p role="alert" className="mt-5 text-sm font-medium text-rose-700">Не вдалося зберегти прогрес. Перевір з’єднання та спробуй ще раз.</p>}
+        {savingAnswer && <p role="status" className="mt-5 text-sm text-slate-500">Зберігаємо прогрес…</p>}
 
         {selectedAnswer !== null && (
           <div className="mt-7 flex justify-end">
@@ -142,6 +167,32 @@ function ProgressBar({ current, total }: { current: number; total: number }) {
 }
 
 export default function Practice() {
+  const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+
+  useEffect(() => onAuthStateChanged(auth, (user) => {
+    if (user) {
+      setUserId(user.uid);
+      setAuthReady(true);
+      return;
+    }
+
+    void signInAnonymously(auth).then(
+      ({ user: anonymousUser }) => {
+        setUserId(anonymousUser.uid);
+        setAuthReady(true);
+      },
+      () => {
+        setAuthError(true);
+        setAuthReady(true);
+      },
+    );
+  }, () => {
+    setAuthError(true);
+    setAuthReady(true);
+  }), []);
+
   const [searchParams] = useSearchParams();
   const topicId = searchParams.get('topic');
   const selectedTopic = topics.find((topic) => topic.id === topicId);
@@ -159,11 +210,20 @@ export default function Practice() {
 
   const sessionItems = topicId ? exercises.filter((exercise) => exercise.topicId === topicId) : exercises;
 
+  if (!authReady || !userId) {
+    return <section className="mx-auto w-full max-w-2xl px-5 py-16 text-center text-slate-500">Підготовка практики…</section>;
+  }
+
+  if (authError) {
+    return <section role="alert" className="mx-auto w-full max-w-2xl px-5 py-16 text-center text-rose-700">Не вдалося зберегти сесію. Перевір з’єднання та онови сторінку.</section>;
+  }
+
   return (
     <PracticeSession
       key={topicId ?? 'all-topics'}
       items={sessionItems}
       topicTitle={selectedTopic?.title}
+      userId={userId}
     />
   );
 }
