@@ -224,17 +224,24 @@ export default function Practice() {
   useEffect(() => {
     void ensurePracticeUser().then(async (user) => {
       setGradeUserId(user.uid);
-      const stats = await getUserStats(user.uid);
-      await saveUserStats(user.uid, { grade: stats.grade });
-      let selectedGrade = stats.grade;
-      if (selectedGrade === null) {
-        const cached = Number(localStorage.getItem(gradeStorageKey(user.uid)));
-        if (Number.isInteger(cached) && cached >= 5 && cached <= 11) {
-          selectedGrade = cached;
-          await saveUserGrade(user.uid, cached);
+      try {
+        const stats = await getUserStats(user.uid);
+        let selectedGrade = stats.grade;
+        if (selectedGrade === null) {
+          const cached = Number(localStorage.getItem(gradeStorageKey(user.uid)));
+          if (Number.isInteger(cached) && cached >= 5 && cached <= 11) {
+            selectedGrade = cached;
+            void saveUserGrade(user.uid, cached).catch((error) => {
+              console.error('Не вдалося синхронізувати клас із Firestore:', error);
+            });
+          }
         }
+        setGrade(selectedGrade);
+      } catch (error) {
+        // Keep the signed-in user's ID so GradeSelector can still render if stats are unavailable.
+        console.error('Не вдалося завантажити клас користувача:', error);
+        setGrade(null);
       }
-      setGrade(selectedGrade);
     }).catch(() => {
       setAuthError(true);
       setGradeUserId(null);
