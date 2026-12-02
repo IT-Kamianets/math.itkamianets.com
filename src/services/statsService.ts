@@ -78,6 +78,33 @@ export async function saveUserGrade(userId: string, grade: number): Promise<void
   await setDoc(doc(db, 'users', userId), { grade }, { merge: true });
 }
 
+export type PracticeTestResult = {
+  correctAnswers: number;
+  totalQuestions: number;
+  xpEarned: number;
+  completedAt: number;
+};
+
+export type PracticeTestResults = Record<string, PracticeTestResult>;
+
+export async function getPracticeTestResults(userId: string): Promise<PracticeTestResults> {
+  const snapshot = await getDoc(doc(db, 'users', userId));
+  const results = snapshot.data()?.practiceTests;
+  return results && typeof results === 'object' ? results as PracticeTestResults : {};
+}
+
+export async function savePracticeTestResult(userId: string, testId: string, result: PracticeTestResult): Promise<void> {
+  const userRef = doc(db, 'users', userId);
+  const snapshot = await getDoc(userRef);
+  const previous = snapshot.data()?.practiceTests;
+  await setDoc(userRef, {
+    practiceTests: {
+      ...(previous && typeof previous === 'object' ? previous : {}),
+      [testId]: result,
+    },
+  }, { merge: true });
+}
+
 export type LeaderboardEntry = { id: string; name: string; photoURL: string; xp: number };
 
 export async function getLeagueLeaderboard(leagueName: string): Promise<LeaderboardEntry[]> {
