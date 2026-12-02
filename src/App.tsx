@@ -44,7 +44,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      <footer className="site-footer"><span>© 2026 MathLearn</span><span>Математика для 5–9 класів</span></footer>
+      <footer className="site-footer"><span>© 2026 MathAdd</span><span>Математика для 5–11 класів</span></footer>
     </div>
   );
 }
