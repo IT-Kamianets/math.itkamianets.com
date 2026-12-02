@@ -41,7 +41,10 @@ export async function saveUserStats(userId: string, data: Partial<UserStats>): P
   await setDoc(doc(db, 'users', userId), {
     ...data,
     league: getLeagueByXp(xp).name,
-    ...(user?.uid === userId ? { displayName: user.displayName ?? 'Учень MathLearn', photoURL: user.photoURL ?? '' } : {}),
+    ...(user?.uid === userId ? {
+      displayName: user.displayName?.trim() || 'Учень',
+      photoURL: user.photoURL ?? '',
+    } : {}),
   }, { merge: true });
 }
 
@@ -67,7 +70,7 @@ export async function getLeagueLeaderboard(leagueName: string): Promise<Leaderbo
       const xp = typeof data.xp === 'number' ? data.xp : 0;
       return {
         id: userDoc.id,
-        name: typeof data.displayName === 'string' && data.displayName ? data.displayName : 'Юний математик',
+        name: typeof data.displayName === 'string' && data.displayName.trim() ? data.displayName.trim() : 'Учень',
         photoURL: typeof data.photoURL === 'string' ? data.photoURL : '',
         xp,
         league: getLeagueByXp(xp).name,

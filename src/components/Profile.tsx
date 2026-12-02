@@ -151,14 +151,14 @@ export default function Profile() {
 
       <article className="rounded-3xl border border-slate-100 bg-white p-6 shadow-lg sm:p-8 md:p-10">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
-          <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-orange-500 text-5xl shadow-lg shadow-orange-200 sm:size-28 sm:text-6xl" aria-label={user?.photoURL && !user.isAnonymous && user.displayName ? `Аватар: ${user.displayName}` : 'Аватар: лисеня'}>
+          <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-orange-500 text-5xl shadow-lg shadow-orange-200 sm:size-28 sm:text-6xl" aria-label={user?.photoURL && !user.isAnonymous && user.displayName ? `Аватар: ${user.displayName}` : 'Аватар учня'}>
             {user?.photoURL && !user.isAnonymous ? (
               <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
-            ) : '🦊'}
+            ) : '🧑‍🎓'}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">{user && !user.isAnonymous ? user.displayName || 'Учень MathLearn' : 'Юний Математик'}</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">{user && !user.isAnonymous ? user.displayName || 'Учень' : 'Учень'}</h2>
               <span className="rounded-full bg-orange-50 px-3 py-1 text-sm font-bold text-orange-600">Рівень {level}</span>
             </div>
             <p className="mt-2 text-slate-500">7 клас <span className="px-1 text-slate-300" aria-hidden="true">·</span> {user && !user.isAnonymous ? user.email || 'Продовжуй відкривати математику' : 'Продовжуй відкривати математику'}</p>

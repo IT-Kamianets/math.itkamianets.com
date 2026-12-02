@@ -52,7 +52,7 @@ export default function Leaderboard() {
           const danger = index >= Math.max(3, entries.length - 3) && !promotion;
           return <div key={entry.id} className={`grid grid-cols-[3rem_3rem_minmax(0,1fr)_5rem] items-center gap-3 border-t border-slate-100 px-4 py-3 sm:grid-cols-[4rem_3.5rem_minmax(0,1fr)_7rem] sm:px-6 ${promotion ? 'bg-emerald-50/80' : danger ? 'bg-rose-50/80' : 'bg-white'} ${entry.id === user?.uid ? 'ring-2 ring-inset ring-orange-300' : ''}`}>
             <span className={`font-extrabold ${promotion ? 'text-emerald-700' : danger ? 'text-rose-600' : 'text-slate-500'}`}>{index < 3 ? ['🥇', '🥈', '🥉'][index] : index + 1}</span>
-            {entry.photoURL ? <img src={entry.photoURL} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover" /> : <span className="grid size-10 place-items-center rounded-full bg-orange-100 text-xl" aria-hidden="true">🦊</span>}
+            {entry.photoURL ? <img src={entry.photoURL} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover" /> : <span className="grid size-10 place-items-center rounded-full bg-orange-100 text-xl" aria-hidden="true">🧑‍🎓</span>}
             <span className="truncate font-bold text-slate-800">{entry.name}{entry.id === user?.uid && <span className="ml-2 text-xs font-semibold text-orange-600">(ти)</span>}</span>
             <span className="text-right font-extrabold text-orange-600">{entry.xp} <span className="text-xs">XP</span></span>
           </div>;
