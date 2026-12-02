@@ -1,14 +1,20 @@
-import { useEffect, useState } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { topics } from '../data/topics';
-import { auth } from '../firebase';
-import { getUserStats } from '../services/statsService';
-import { gradeStorageKey } from './GradeSelector';
 import MathText from './MathText';
 
-function TopicList({ grade, loading }: { grade: number | null; loading: boolean }) {
-  const visibleTopics = grade === null ? topics : topics.filter((topic) => topic.grade === grade);
+function TopicList() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedGrade, setSelectedGrade] = useState<number | 'all'>('all');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase('uk');
+  const filteredTopics = topics
+    .filter((topic) => !normalizedQuery || topic.title.toLocaleLowerCase('uk').includes(normalizedQuery))
+    .filter((topic) => selectedGrade === 'all' || topic.grade === selectedGrade)
+    .sort((a, b) => {
+      const gradeOrder = sortOrder === 'asc' ? a.grade - b.grade : b.grade - a.grade;
+      return gradeOrder || a.title.localeCompare(b.title, 'uk');
+    });
 
   return (
     <section className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8 md:py-16">
@@ -16,12 +22,32 @@ function TopicList({ grade, loading }: { grade: number | null; loading: boolean 
         <span className="eyebrow"><span className="eyebrow-dot" /> Математика · 5–11 класи</span>
         <h1 className="mt-5 text-4xl font-bold tracking-tight text-slate-800 sm:text-5xl">Теорія математики</h1>
         <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
-          {grade ? `Теми для ${grade} класу. ` : ''}Обирай тему, щоб повторити головні правила, поняття та формули.
+          Обирай тему, щоб повторити головні правила, поняття та формули.
         </p>
       </header>
 
-      {loading ? <p className="py-10 text-center text-slate-500">Завантажуємо твій клас…</p> : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {visibleTopics.map((topic) => (
+      <div className="mb-8 rounded-3xl border border-slate-100 bg-white p-5 shadow-md sm:p-6">
+        <label htmlFor="theory-search" className="sr-only">Пошук тем</label>
+        <div className="relative">
+          <svg className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+          <input id="theory-search" type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Знайти тему…" className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-12 pr-4 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-100" />
+        </div>
+
+        <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Фільтр за класом">
+            {(['all', 5, 6, 7, 8, 9, 10, 11] as const).map((gradeOption) => {
+              const active = selectedGrade === gradeOption;
+              return <button key={gradeOption} type="button" aria-pressed={active} onClick={() => setSelectedGrade(gradeOption)} className={`rounded-full px-4 py-2 text-sm font-bold transition-colors ${active ? 'bg-orange-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-orange-700'}`}>{gradeOption === 'all' ? 'Всі' : gradeOption}</button>;
+            })}
+          </div>
+          <button type="button" onClick={() => setSortOrder((current) => current === 'asc' ? 'desc' : 'asc')} className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-orange-300 hover:text-orange-700 sm:self-auto" aria-label={`Сортування за класом: ${sortOrder === 'asc' ? 'від 5 до 11' : 'від 11 до 5'}`}>
+            Клас: {sortOrder === 'asc' ? '5 → 11' : '11 → 5'} <span aria-hidden="true">↕</span>
+          </button>
+        </div>
+      </div>
+
+      {filteredTopics.length > 0 ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {filteredTopics.map((topic) => (
           <Link
             key={topic.id}
             to={`/theory/${topic.id}`}
@@ -38,6 +64,9 @@ function TopicList({ grade, loading }: { grade: number | null; loading: boolean 
             </span>
           </Link>
         ))}
+      </div> : <div className="rounded-2xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm">
+        <span className="text-3xl" aria-hidden="true">🔎</span>
+        <p className="mt-3 font-semibold text-slate-600">За вашим запитом нічого не знайдено. Спробуйте змінити фільтри.</p>
       </div>}
     </section>
   );
@@ -87,27 +116,5 @@ function TopicDetail({ topicId }: { topicId: string }) {
 
 export default function Theory() {
   const { topicId } = useParams();
-  const [grade, setGrade] = useState<number | null>(null);
-  const [gradeLoading, setGradeLoading] = useState(!topicId);
-
-  useEffect(() => {
-    if (topicId) return;
-    return onAuthStateChanged(auth, (user) => {
-      if (!user) {
-        setGrade(null);
-        setGradeLoading(false);
-        return;
-      }
-      void getUserStats(user.uid).then((stats) => {
-        let selectedGrade = stats.grade;
-        if (selectedGrade === null) {
-          const cached = Number(localStorage.getItem(gradeStorageKey(user.uid)));
-          if (Number.isInteger(cached) && cached >= 5 && cached <= 11) selectedGrade = cached;
-        }
-        setGrade(selectedGrade);
-      }).catch(() => setGrade(null)).finally(() => setGradeLoading(false));
-    });
-  }, [topicId]);
-
-  return topicId ? <TopicDetail topicId={topicId} /> : <TopicList grade={grade} loading={gradeLoading} />;
+  return topicId ? <TopicDetail topicId={topicId} /> : <TopicList />;
 }
