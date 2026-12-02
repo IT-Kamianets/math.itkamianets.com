@@ -3,6 +3,7 @@ import { linkWithPopup, onAuthStateChanged, signInWithPopup, signOut, type User 
 import { Link } from 'react-router-dom';
 import { auth, googleAuthProvider } from '../firebase';
 import { getLeagueByXp, getNextLeagueInfo, getUserStats, saveUserStats, type UserStats } from '../services/statsService';
+import GradeSelector, { gradeStorageKey } from './GradeSelector';
 
 const achievements = [
   { icon: '🏆', title: 'Перший крок', description: 'Пройдено перше завдання', unlocked: true },
@@ -40,9 +41,10 @@ export default function Profile() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [stats, setStats] = useState<UserStats>({ xp: 0, solvedTasks: 0, league: 'Бронзова' });
+  const [stats, setStats] = useState<UserStats>({ xp: 0, solvedTasks: 0, league: 'Бронзова', grade: null });
   const [statsLoading, setStatsLoading] = useState(true);
   const [leaguePromotion, setLeaguePromotion] = useState<string | null>(null);
+  const [gradeEditing, setGradeEditing] = useState(false);
 
   useEffect(() => onAuthStateChanged(
     auth,
@@ -50,7 +52,7 @@ export default function Profile() {
       setUser(currentUser);
       setAuthLoading(false);
       if (!currentUser) {
-        setStats({ xp: 0, solvedTasks: 0, league: 'Бронзова' });
+        setStats({ xp: 0, solvedTasks: 0, league: 'Бронзова', grade: null });
         setStatsLoading(false);
         return;
       }
@@ -58,6 +60,10 @@ export default function Profile() {
       setStatsLoading(true);
       void getUserStats(currentUser.uid)
         .then(async (loadedStats) => {
+          if (loadedStats.grade === null) {
+            const cached = Number(localStorage.getItem(gradeStorageKey(currentUser.uid)));
+            if (Number.isInteger(cached) && cached >= 5 && cached <= 9) loadedStats = { ...loadedStats, grade: cached };
+          }
           const currentLeague = getLeagueByXp(loadedStats.xp);
           if (loadedStats.league !== currentLeague.name) {
             const priorIndex = ['Бронзова', 'Срібна', 'Золота', 'Сапфірова', 'Рубінова', 'Смарагдова', 'Аметистова', 'Перлинна', 'Обсидіанова', 'Діамантова'].indexOf(loadedStats.league);
@@ -151,6 +157,7 @@ export default function Profile() {
       )}
 
       {leaguePromotion && <p role="status" className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 font-bold text-emerald-800">🎉 Вітаємо! Ти перейшов у {leaguePromotion.toLowerCase()} лігу!</p>}
+      {gradeEditing && user && <GradeSelector userId={user.uid} onSaved={(grade) => { setStats((current) => ({ ...current, grade })); setGradeEditing(false); }} onCancel={() => setGradeEditing(false)} />}
 
       <article className="rounded-3xl border border-slate-100 bg-white p-6 shadow-lg sm:p-8 md:p-10">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
@@ -164,7 +171,7 @@ export default function Profile() {
             <h2 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">{user && !user.isAnonymous ? user.displayName || 'Учень' : 'Учень'}</h2>
               <span className="rounded-full bg-orange-50 px-3 py-1 text-sm font-bold text-orange-600">Рівень {level}</span>
             </div>
-            <p className="mt-2 text-slate-500">7 клас <span className="px-1 text-slate-300" aria-hidden="true">·</span> {user && !user.isAnonymous ? user.email || 'Продовжуй відкривати математику' : 'Продовжуй відкривати математику'}</p>
+            <p className="mt-2 text-slate-500">{stats.grade ? `${stats.grade} клас` : 'Клас не вибрано'} <span className="px-1 text-slate-300" aria-hidden="true">·</span> {user && !user.isAnonymous ? user.email || 'Продовжуй відкривати математику' : 'Продовжуй відкривати математику'}{user && <button type="button" onClick={() => setGradeEditing(true)} className="ml-2 font-bold text-orange-600 underline underline-offset-2">{stats.grade ? 'Змінити' : 'Обрати клас'}</button>}</p>
 
             <div className="mt-6 max-w-2xl">
               <div className="mb-5 rounded-2xl border border-orange-100 bg-gradient-to-r from-orange-50 to-amber-50 p-4 sm:p-5">

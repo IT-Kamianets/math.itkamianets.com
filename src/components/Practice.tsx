@@ -4,8 +4,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { exercises, type Exercise } from '../data/exercises';
 import { topics } from '../data/topics';
 import { auth } from '../firebase';
-import { getUserStats, saveUserStats } from '../services/statsService';
+import { getUserStats, saveUserGrade, saveUserStats } from '../services/statsService';
 import MathText from './MathText';
+import GradeSelector, { gradeStorageKey } from './GradeSelector';
 
 type PracticeSessionProps = {
   items: Exercise[];
@@ -213,10 +214,25 @@ function ensurePracticeUser(): Promise<User> {
 
 export default function Practice() {
   const [authError, setAuthError] = useState(false);
+  const [gradeLoading, setGradeLoading] = useState(true);
+  const [gradeUserId, setGradeUserId] = useState<string | null>(null);
+  const [grade, setGrade] = useState<number | null>(null);
 
   useEffect(() => {
-    // Authentication runs in the background; the exercise list is already local.
-    void ensurePracticeUser().catch(() => setAuthError(true));
+    void ensurePracticeUser().then(async (user) => {
+      setGradeUserId(user.uid);
+      const stats = await getUserStats(user.uid);
+      await saveUserStats(user.uid, { grade: stats.grade });
+      let selectedGrade = stats.grade;
+      if (selectedGrade === null) {
+        const cached = Number(localStorage.getItem(gradeStorageKey(user.uid)));
+        if (Number.isInteger(cached) && cached >= 5 && cached <= 9) {
+          selectedGrade = cached;
+          await saveUserGrade(user.uid, cached);
+        }
+      }
+      setGrade(selectedGrade);
+    }).catch(() => setAuthError(true)).finally(() => setGradeLoading(false));
   }, []);
 
   const [searchParams] = useSearchParams();
@@ -234,17 +250,22 @@ export default function Practice() {
     );
   }
 
-  const sessionItems = topicId ? exercises.filter((exercise) => exercise.topicId === topicId) : exercises;
+  const sessionItems = grade === null ? [] : exercises.filter((exercise) =>
+    exercise.grade >= grade - 1 && exercise.grade <= grade + 1 && (!topicId || exercise.topicId === topicId),
+  );
 
   return (
     <div className="w-full">
       {authError && <p role="status" className="mx-auto mt-4 max-w-3xl px-5 text-center text-sm text-amber-700">Не вдалося увійти автоматично. Практику можна продовжити, але прогрес не збережеться, доки не буде з’єднання.</p>}
+      {gradeLoading ? <p role="status" className="mx-auto max-w-3xl px-5 py-16 text-center text-slate-500">Завантажуємо твій клас…</p> : grade === null && gradeUserId ? <GradeSelector userId={gradeUserId} onSaved={setGrade} /> : null}
+      {!gradeLoading && grade !== null && <>
       <PracticeSession
         key={topicId ?? 'all-topics'}
         items={sessionItems}
         topicTitle={selectedTopic?.title}
         getUserId={async () => (await ensurePracticeUser()).uid}
       />
+      </>}
     </div>
   );
 }

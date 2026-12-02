@@ -30,19 +30,22 @@ export type UserStats = {
   xp: number;
   solvedTasks: number;
   league: string;
+  grade: number | null;
 };
 
-const defaultStats: UserStats = { xp: 0, solvedTasks: 0, league: leagues[0].name };
+const defaultStats: UserStats = { xp: 0, solvedTasks: 0, league: leagues[0].name, grade: null };
 
 export async function saveUserStats(userId: string, data: Partial<UserStats>): Promise<void> {
   console.info('Збереження статистики у Firestore: початок', { userId, xp: data.xp });
   try {
     const current = await getDoc(doc(db, 'users', userId));
     const xp = data.xp ?? (typeof current.data()?.xp === 'number' ? current.data()!.xp : 0);
+    const savedGrade = current.data()?.grade;
     const user = auth.currentUser;
     await setDoc(doc(db, 'users', userId), {
       ...data,
       league: getLeagueByXp(xp).name,
+      grade: data.grade ?? (typeof savedGrade === 'number' ? savedGrade : null),
       ...(user?.uid === userId ? {
         displayName: user.displayName?.trim() || 'Учень',
         photoURL: user.photoURL ?? '',
@@ -66,7 +69,13 @@ export async function getUserStats(userId: string): Promise<UserStats> {
     xp: typeof data.xp === 'number' ? data.xp : 0,
     solvedTasks: typeof data.solvedTasks === 'number' ? data.solvedTasks : 0,
     league: typeof data.league === 'string' ? data.league : getLeagueByXp(typeof data.xp === 'number' ? data.xp : 0).name,
+    grade: typeof data.grade === 'number' && data.grade >= 5 && data.grade <= 9 ? data.grade : null,
   };
+}
+
+export async function saveUserGrade(userId: string, grade: number): Promise<void> {
+  if (!Number.isInteger(grade) || grade < 5 || grade > 9) throw new Error('Клас має бути від 5 до 9.');
+  await setDoc(doc(db, 'users', userId), { grade }, { merge: true });
 }
 
 export type LeaderboardEntry = { id: string; name: string; photoURL: string; xp: number };

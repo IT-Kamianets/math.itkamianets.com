@@ -2,8 +2,11 @@ import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
+const apiKey = 'AIzaSyBbovahWqDRirznwgZvnc303W1YLcl8mc';
+console.log('API Key:', apiKey);
+
 const firebaseConfig = {
-  apiKey: 'AIzaSyBbovahWqDRirznwgZvnc303W1YLcl8mc',
+  apiKey,
   authDomain: 'math-9b005.firebaseapp.com',
   projectId: 'math-9b005',
   storageBucket: 'math-9b005.firebasestorage.app',
