@@ -258,6 +258,7 @@ export default function Practice() {
   const [testResultsLoading, setTestResultsLoading] = useState(true);
   const [currentTestIndex, setCurrentTestIndex] = useState<number | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [isGradeEditing, setIsGradeEditing] = useState(false);
 
   useEffect(() => {
     void ensurePracticeUser().then(async (user) => {
@@ -291,7 +292,8 @@ export default function Practice() {
     }).catch(() => {
       setAuthError(true);
       setGradeUserId(null);
-      setGrade(null);
+      const cachedGrade = Number(localStorage.getItem(gradeStorageKey(null)));
+      setGrade(Number.isInteger(cachedGrade) && cachedGrade >= 5 && cachedGrade <= 11 ? cachedGrade : null);
       setTestResults(readLocalTestResults(null));
       setTestResultsLoading(false);
     }).finally(() => setGradeLoading(false));
@@ -318,7 +320,7 @@ export default function Practice() {
       && (!topicId || exercise.topicId === topicId),
   );
   const tests = buildPracticeTests(sessionItems, grade, topicId);
-  const showGradeSelector = !gradeLoading && grade === null && gradeUserId !== null;
+  const showGradeSelector = !gradeLoading && (grade === null || isGradeEditing);
 
   function completeTest(test: PracticeTest, result: PracticeTestResult) {
     const updatedResults = { ...testResults, [test.id]: result };
@@ -339,8 +341,15 @@ export default function Practice() {
     <div className="w-full">
       {authError && <p role="status" className="mx-auto mt-4 max-w-3xl px-5 text-center text-sm text-amber-700">Не вдалося увійти автоматично. Практику можна продовжити, але прогрес не збережеться, доки не буде з’єднання.</p>}
       {gradeLoading && <p role="status" className="mx-auto max-w-3xl px-5 py-16 text-center text-slate-500">Завантажуємо твій клас…</p>}
-      {showGradeSelector && <GradeSelector userId={gradeUserId!} onSaved={setGrade} />}
+      {showGradeSelector && <GradeSelector
+        userId={gradeUserId}
+        onSaved={(selectedGrade) => { setGrade(selectedGrade); setIsGradeEditing(false); setCurrentTestIndex(null); }}
+        onCancel={grade !== null ? () => setIsGradeEditing(false) : undefined}
+      />}
       {!gradeLoading && !showGradeSelector && testResultsLoading && <p role="status" className="mx-auto max-w-3xl px-5 py-16 text-center text-slate-500">Завантажуємо список тестів…</p>}
+      {!gradeLoading && !showGradeSelector && grade !== null && <div className="mx-auto flex w-full max-w-5xl justify-end px-5 pt-6 sm:px-8">
+        <p className="text-sm font-semibold text-slate-600">Твій клас: <span className="text-slate-800">{grade}</span> (<button type="button" onClick={() => { setCurrentTestIndex(null); setIsGradeEditing(true); }} className="font-bold text-orange-600 underline underline-offset-2">Змінити</button>)</p>
+      </div>}
       {!gradeLoading && !showGradeSelector && !testResultsLoading && tests.length === 0 && <section className="mx-auto w-full max-w-2xl px-5 py-16 text-center sm:px-8">
         <span className="eyebrow"><span className="eyebrow-dot" /> Практика</span>
         <h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-800">Для цього класу ще немає завдань</h1>
