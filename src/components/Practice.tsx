@@ -170,10 +170,22 @@ function ProgressBar({ current, total }: { current: number; total: number }) {
 let practiceUserPromise: Promise<User> | null = null;
 let authInitialized = false;
 
+async function createAnonymousUser(): Promise<User> {
+  try {
+    const { user } = await signInAnonymously(auth);
+    return user;
+  } catch (error) {
+    const details = error instanceof Error ? error : new Error(String(error));
+    const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : 'unknown';
+    console.error('ПОМИЛКА АНОНІМНОГО ВХОДУ:', code, details.message, error);
+    throw error;
+  }
+}
+
 function ensurePracticeUser(): Promise<User> {
   if (auth.currentUser) return Promise.resolve(auth.currentUser);
   if (practiceUserPromise) return practiceUserPromise;
-  if (authInitialized) return signInAnonymously(auth).then(({ user }) => user);
+  if (authInitialized) return createAnonymousUser();
 
   practiceUserPromise = new Promise<User>((resolve, reject) => {
     let unsubscribe = () => {};
@@ -183,7 +195,7 @@ function ensurePracticeUser(): Promise<User> {
       if (user) {
         resolve(user);
       } else {
-        void signInAnonymously(auth).then(({ user: anonymousUser }) => resolve(anonymousUser), reject);
+        void createAnonymousUser().then(resolve, reject);
       }
     }, (error) => {
       unsubscribe();

@@ -93,6 +93,9 @@ export default function Profile() {
         await signInWithPopup(auth, googleAuthProvider);
       }
     } catch (error) {
+      const details = error instanceof Error ? error : new Error(String(error));
+      const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : 'unknown';
+      console.error('ПОМИЛКА ВХОДУ АБО ПРИЄДНАННЯ GOOGLE:', code, details.message, error);
       setAuthError(getAuthErrorMessage(error));
     } finally {
       setAuthBusy(false);

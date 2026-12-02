@@ -35,17 +35,26 @@ export type UserStats = {
 const defaultStats: UserStats = { xp: 0, solvedTasks: 0, league: leagues[0].name };
 
 export async function saveUserStats(userId: string, data: Partial<UserStats>): Promise<void> {
-  const current = await getDoc(doc(db, 'users', userId));
-  const xp = data.xp ?? (typeof current.data()?.xp === 'number' ? current.data()!.xp : 0);
-  const user = auth.currentUser;
-  await setDoc(doc(db, 'users', userId), {
-    ...data,
-    league: getLeagueByXp(xp).name,
-    ...(user?.uid === userId ? {
-      displayName: user.displayName?.trim() || 'Учень',
-      photoURL: user.photoURL ?? '',
-    } : {}),
-  }, { merge: true });
+  console.info('Збереження статистики у Firestore: початок', { userId, xp: data.xp });
+  try {
+    const current = await getDoc(doc(db, 'users', userId));
+    const xp = data.xp ?? (typeof current.data()?.xp === 'number' ? current.data()!.xp : 0);
+    const user = auth.currentUser;
+    await setDoc(doc(db, 'users', userId), {
+      ...data,
+      league: getLeagueByXp(xp).name,
+      ...(user?.uid === userId ? {
+        displayName: user.displayName?.trim() || 'Учень',
+        photoURL: user.photoURL ?? '',
+      } : {}),
+    }, { merge: true });
+    console.info('Збереження статистики у Firestore: успішно', { userId, xp });
+  } catch (error) {
+    const details = error instanceof Error ? error : new Error(String(error));
+    const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : 'unknown';
+    console.error('ПОМИЛКА ЗБЕРЕЖЕННЯ СТАТИСТИКИ У FIRESTORE:', code, details.message, { userId, xp: data.xp, error });
+    throw error;
+  }
 }
 
 export async function getUserStats(userId: string): Promise<UserStats> {
