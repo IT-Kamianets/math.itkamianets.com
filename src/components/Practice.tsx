@@ -105,7 +105,10 @@ function PracticeSession({ items, topicTitle, getUserId }: PracticeSessionProps)
                       solvedTasks: stats.solvedTasks + 1,
                     }))
                     .then(() => setSelectedAnswer(option))
-                    .catch(() => setSaveError(true))
+                    .catch(() => {
+                      setSaveError(true);
+                      setSelectedAnswer(option);
+                    })
                     .finally(() => setSavingAnswer(false));
                 }}
                 className={`flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-default ${stateClass}`}
@@ -232,7 +235,11 @@ export default function Practice() {
         }
       }
       setGrade(selectedGrade);
-    }).catch(() => setAuthError(true)).finally(() => setGradeLoading(false));
+    }).catch(() => {
+      setAuthError(true);
+      setGradeUserId(null);
+      setGrade(null);
+    }).finally(() => setGradeLoading(false));
   }, []);
 
   const [searchParams] = useSearchParams();
@@ -251,22 +258,31 @@ export default function Practice() {
   }
 
   const gradeRange = grade === null ? null : grade >= 10 ? [grade, grade] : [grade - 1, grade + 1];
-  const sessionItems = gradeRange === null ? [] : exercises.filter((exercise) =>
-    exercise.grade >= gradeRange[0] && exercise.grade <= gradeRange[1] && (!topicId || exercise.topicId === topicId),
+  const sessionItems = exercises.filter((exercise) =>
+    (gradeRange === null || (exercise.grade >= gradeRange[0] && exercise.grade <= gradeRange[1]))
+      && (!topicId || exercise.topicId === topicId),
   );
+  const showGradeSelector = !gradeLoading && grade === null && gradeUserId !== null;
 
   return (
     <div className="w-full">
       {authError && <p role="status" className="mx-auto mt-4 max-w-3xl px-5 text-center text-sm text-amber-700">Не вдалося увійти автоматично. Практику можна продовжити, але прогрес не збережеться, доки не буде з’єднання.</p>}
-      {gradeLoading ? <p role="status" className="mx-auto max-w-3xl px-5 py-16 text-center text-slate-500">Завантажуємо твій клас…</p> : grade === null && gradeUserId ? <GradeSelector userId={gradeUserId} onSaved={setGrade} /> : null}
-      {!gradeLoading && grade !== null && <>
-      <PracticeSession
-        key={topicId ?? 'all-topics'}
+      {gradeLoading && <p role="status" className="mx-auto max-w-3xl px-5 py-16 text-center text-slate-500">Завантажуємо твій клас…</p>}
+      {showGradeSelector && <GradeSelector userId={gradeUserId!} onSaved={setGrade} />}
+      {!gradeLoading && !showGradeSelector && (sessionItems.length ? <PracticeSession
+        key={`${topicId ?? 'all-topics'}-${grade ?? 'all-grades'}`}
         items={sessionItems}
         topicTitle={selectedTopic?.title}
         getUserId={async () => (await ensurePracticeUser()).uid}
-      />
-      </>}
+      /> : <section className="mx-auto w-full max-w-2xl px-5 py-16 text-center sm:px-8">
+        <span className="eyebrow"><span className="eyebrow-dot" /> Практика</span>
+        <h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-800">Для цього класу ще немає завдань</h1>
+        <p className="mt-3 text-slate-600">Будь ласка, обери інший клас у профілі або відкрий іншу тему.</p>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <Link to="/profile" className="button button--primary inline-flex items-center justify-center">Змінити клас</Link>
+          <Link to="/theory" className="button button--outline inline-flex items-center justify-center">Обрати іншу тему</Link>
+        </div>
+      </section>)}
     </div>
   );
 }
