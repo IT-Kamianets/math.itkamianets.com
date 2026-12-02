@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import rehypeRaw from 'rehype-raw';
 import { topics } from '../data/topics';
-import MathText from './MathText';
 
 function TopicList() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -94,10 +97,10 @@ function TopicDetail({ topicId }: { topicId: string }) {
       <div className="mt-6 rounded-3xl border border-slate-100 bg-white p-6 shadow-lg sm:p-10 md:p-12">
         <span className="eyebrow"><span className="eyebrow-dot" /> {topic.grade} клас · Теорія</span>
         <h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-800 sm:text-4xl">{topic.title}</h1>
-        <div className="theory-prose mt-7 space-y-5 text-base leading-8 text-slate-600 sm:text-lg">
-          {topic.theoryText.split(/\n\n+/).map((paragraph, index) => (
-            <p key={index}><MathText text={paragraph} /></p>
-          ))}
+        <div className="theory-prose mt-7 text-base leading-8 text-slate-600 sm:text-lg">
+          <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeRaw, rehypeKatex]}>
+            {topic.content}
+          </ReactMarkdown>
         </div>
 
         <div className="mt-10 border-t border-slate-100 pt-7">

@@ -65,6 +65,22 @@ a { color: inherit; text-decoration: none; }
 .not-found h1 { font-size: clamp(30px, 4vw, 42px); letter-spacing: -1.5px; }
 .not-found p { margin: 0 0 24px; color: #687386; line-height: 1.7; }
 .math-formula--display { display: block; overflow-x: auto; padding: .4rem 0; text-align: center; }
+.theory-prose > * + * { margin-top: 1.25rem; }
+.theory-prose h2, .theory-prose h3 { color: #273244; font-weight: 800; line-height: 1.25; letter-spacing: -.025em; }
+.theory-prose h2 { margin-top: 2rem; font-size: 1.55rem; }
+.theory-prose h3 { margin-top: 1.6rem; font-size: 1.2rem; }
+.theory-prose p { margin: 0; }
+.theory-prose ul, .theory-prose ol { padding-left: 1.5rem; }
+.theory-prose ul { list-style: disc; }
+.theory-prose ol { list-style: decimal; }
+.theory-prose li + li { margin-top: .35rem; }
+.theory-prose table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: .92em; line-height: 1.6; }
+.theory-prose th, .theory-prose td { min-width: 7rem; border: 1px solid #e2e8f0; padding: .65rem .8rem; text-align: left; }
+.theory-prose th { background: #fff7ed; color: #9a3412; font-weight: 700; }
+.theory-prose tr:nth-child(even) td { background: #f8fafc; }
+.theory-prose .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; margin: 1.25rem 0; padding: .6rem .25rem; }
+.theory-prose svg { display: block; margin: 1.5rem auto; }
+.theory-prose code { border-radius: .35rem; background: #f1f5f9; padding: .12rem .35rem; color: #334155; font-size: .9em; }
 
 @media (max-width: 767px) {
   .site-header { height: 68px; }
