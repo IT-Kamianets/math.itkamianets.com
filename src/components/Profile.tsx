@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { auth, googleAuthProvider } from '../firebase';
 import { getLeagueByXp, getNextLeagueInfo, getUserStats, saveUserStats, type UserStats } from '../services/statsService';
 import GradeSelector, { gradeStorageKey } from './GradeSelector';
+import Leaderboard from './Leaderboard';
 
 const achievements = [
   { icon: '🏆', title: 'Перший крок', description: 'Пройдено перше завдання', unlocked: true },
@@ -45,6 +46,7 @@ export default function Profile() {
   const [statsLoading, setStatsLoading] = useState(true);
   const [leaguePromotion, setLeaguePromotion] = useState<string | null>(null);
   const [gradeEditing, setGradeEditing] = useState(false);
+  const [activeTab, setActiveTab] = useState<'profile' | 'leaderboard'>('profile');
 
   useEffect(() => onAuthStateChanged(
     auth,
@@ -159,6 +161,13 @@ export default function Profile() {
       {leaguePromotion && <p role="status" className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 font-bold text-emerald-800">🎉 Вітаємо! Ти перейшов у {leaguePromotion.toLowerCase()} лігу!</p>}
       {gradeEditing && user && <GradeSelector userId={user.uid} onSaved={(grade) => { setStats((current) => ({ ...current, grade })); setGradeEditing(false); }} onCancel={() => setGradeEditing(false)} />}
 
+      <div className="mb-7 border-b border-slate-200" role="tablist" aria-label="Розділи профілю">
+        <button type="button" role="tab" id="profile-tab" aria-selected={activeTab === 'profile'} aria-controls="profile-tabpanel" onClick={() => setActiveTab('profile')} className={`mr-6 border-b-2 px-1 pb-3 text-sm font-bold transition-colors ${activeTab === 'profile' ? 'border-orange-500 text-orange-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>Мій профіль</button>
+        <button type="button" role="tab" id="leaderboard-tab" aria-selected={activeTab === 'leaderboard'} aria-controls="profile-tabpanel" onClick={() => setActiveTab('leaderboard')} className={`border-b-2 px-1 pb-3 text-sm font-bold transition-colors ${activeTab === 'leaderboard' ? 'border-orange-500 text-orange-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>Рейтинг</button>
+      </div>
+
+      <div id="profile-tabpanel" role="tabpanel" aria-labelledby={activeTab === 'profile' ? 'profile-tab' : 'leaderboard-tab'}>
+      {activeTab === 'profile' ? <>
       <article className="rounded-3xl border border-slate-100 bg-white p-6 shadow-lg sm:p-8 md:p-10">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
           <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-orange-500 text-5xl shadow-lg shadow-orange-200 sm:size-28 sm:text-6xl" aria-label={user?.photoURL && !user.isAnonymous && user.displayName ? `Аватар: ${user.displayName}` : 'Аватар учня'}>
@@ -240,6 +249,8 @@ export default function Profile() {
         <Link to="/practice" className="button button--primary inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 text-base">
           Продовжити навчання <span aria-hidden="true">→</span>
         </Link>
+      </div>
+      </> : <Leaderboard />}
       </div>
     </section>
   );

@@ -6,7 +6,6 @@ import Glossary from './components/Glossary';
 import Navbar from './components/Navbar';
 import Practice from './components/Practice';
 import Theory from './components/Theory';
-import Leaderboard from './components/Leaderboard';
 
 const Profile = lazy(() => import('./components/Profile'));
 
@@ -34,7 +33,6 @@ export default function App() {
           <Route path="/theory" element={<Theory />} />
           <Route path="/theory/:topicId" element={<Theory />} />
           <Route path="/glossary" element={<Glossary />} />
-          <Route path="/leaderboard" element={<Leaderboard />} />
           <Route
             path="/profile"
             element={(
