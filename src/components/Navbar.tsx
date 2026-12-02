@@ -7,6 +7,7 @@ const links = [
   { to: '/practice', label: 'Практика' },
   { to: '/theory', label: 'Теорія' },
   { to: '/glossary', label: 'Глосарій' },
+  { to: '/leaderboard', label: 'Рейтинг' },
   { to: '/profile', label: 'Профіль' },
 ];
 

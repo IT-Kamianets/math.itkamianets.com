@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { linkWithPopup, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { Link } from 'react-router-dom';
 import { auth, googleAuthProvider } from '../firebase';
-import { getUserStats, type UserStats } from '../services/statsService';
+import { getLeagueByXp, getNextLeagueInfo, getUserStats, saveUserStats, type UserStats } from '../services/statsService';
 
 const achievements = [
   { icon: '🏆', title: 'Перший крок', description: 'Пройдено перше завдання', unlocked: true },
@@ -40,8 +40,9 @@ export default function Profile() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [stats, setStats] = useState<UserStats>({ xp: 0, solvedTasks: 0 });
+  const [stats, setStats] = useState<UserStats>({ xp: 0, solvedTasks: 0, league: 'Бронзова' });
   const [statsLoading, setStatsLoading] = useState(true);
+  const [leaguePromotion, setLeaguePromotion] = useState<string | null>(null);
 
   useEffect(() => onAuthStateChanged(
     auth,
@@ -49,14 +50,23 @@ export default function Profile() {
       setUser(currentUser);
       setAuthLoading(false);
       if (!currentUser) {
-        setStats({ xp: 0, solvedTasks: 0 });
+        setStats({ xp: 0, solvedTasks: 0, league: 'Бронзова' });
         setStatsLoading(false);
         return;
       }
 
       setStatsLoading(true);
       void getUserStats(currentUser.uid)
-        .then(setStats)
+        .then(async (loadedStats) => {
+          const currentLeague = getLeagueByXp(loadedStats.xp);
+          if (loadedStats.league !== currentLeague.name) {
+            const priorIndex = ['Бронзова', 'Срібна', 'Золота', 'Сапфірова', 'Рубінова', 'Смарагдова', 'Аметистова', 'Перлинна', 'Обсидіанова', 'Діамантова'].indexOf(loadedStats.league);
+            const newIndex = ['Бронзова', 'Срібна', 'Золота', 'Сапфірова', 'Рубінова', 'Смарагдова', 'Аметистова', 'Перлинна', 'Обсидіанова', 'Діамантова'].indexOf(currentLeague.name);
+            if (priorIndex >= 0 && newIndex > priorIndex) setLeaguePromotion(currentLeague.name);
+            await saveUserStats(currentUser.uid, { league: currentLeague.name });
+          }
+          setStats({ ...loadedStats, league: currentLeague.name });
+        })
         .catch(() => setAuthError('Не вдалося завантажити прогрес. Перевір з’єднання та онови сторінку.'))
         .finally(() => setStatsLoading(false));
     },
@@ -69,6 +79,8 @@ export default function Profile() {
   const level = Math.floor(stats.xp / 100) + 1;
   const xpInLevel = stats.xp % 100;
   const xpToNextLevel = 100 - xpInLevel;
+  const currentLeague = getLeagueByXp(stats.xp);
+  const nextLeague = getNextLeagueInfo(stats.xp);
 
   async function handleGoogleSignIn() {
     setAuthError(null);
@@ -135,6 +147,8 @@ export default function Profile() {
         </p>
       )}
 
+      {leaguePromotion && <p role="status" className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 font-bold text-emerald-800">🎉 Вітаємо! Ти перейшов у {leaguePromotion.toLowerCase()} лігу!</p>}
+
       <article className="rounded-3xl border border-slate-100 bg-white p-6 shadow-lg sm:p-8 md:p-10">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
           <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full bg-orange-500 text-5xl shadow-lg shadow-orange-200 sm:size-28 sm:text-6xl" aria-label={user?.photoURL && !user.isAnonymous && user.displayName ? `Аватар: ${user.displayName}` : 'Аватар: лисеня'}>
@@ -150,6 +164,17 @@ export default function Profile() {
             <p className="mt-2 text-slate-500">7 клас <span className="px-1 text-slate-300" aria-hidden="true">·</span> {user && !user.isAnonymous ? user.email || 'Продовжуй відкривати математику' : 'Продовжуй відкривати математику'}</p>
 
             <div className="mt-6 max-w-2xl">
+              <div className="mb-5 rounded-2xl border border-orange-100 bg-gradient-to-r from-orange-50 to-amber-50 p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div><p className="text-xs font-bold uppercase tracking-wider text-orange-600">Твоя ліга</p><p className="mt-1 text-lg font-extrabold text-slate-800">{currentLeague.icon} {currentLeague.name} ліга</p></div>
+                  <span className="grid size-12 place-items-center rounded-xl bg-white text-2xl shadow-sm" aria-hidden="true">🛡️</span>
+                </div>
+                {nextLeague.league ? <>
+                  <div className="mb-2 mt-4 flex items-center justify-between gap-3 text-sm"><span className="font-semibold text-slate-700">До {nextLeague.league.name.toLowerCase()} ліги</span><span className="font-bold text-orange-600">{statsLoading ? '…' : `${nextLeague.xpRemaining} XP`}</span></div>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-orange-100" role="progressbar" aria-label="Прогрес до наступної ліги" aria-valuemin={0} aria-valuemax={100} aria-valuenow={statsLoading ? 0 : nextLeague.progress}><div className="h-full rounded-full bg-orange-500 transition-[width] duration-500" style={{ width: `${statsLoading ? 0 : nextLeague.progress}%` }} /></div>
+                  <p className="mt-2 text-xs text-slate-500">До {nextLeague.league.name.toLowerCase()} ліги залишилося {statsLoading ? '…' : `${nextLeague.xpRemaining} XP`}</p>
+                </> : <p className="mt-3 text-sm font-semibold text-emerald-700">Найвища ліга — ти досяг вершини!</p>}
+              </div>
               <div className="mb-2 flex items-center justify-between gap-3 text-sm">
                 <span className="font-semibold text-slate-700">Досвід до наступного рівня</span>
                 <span className="font-bold text-orange-600">{statsLoading ? 'Завантаження…' : `${xpInLevel} / 100 XP`}</span>
