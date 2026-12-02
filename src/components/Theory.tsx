@@ -19,8 +19,7 @@ function TopicList() {
   return (
     <section className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8 md:py-16">
       <header className="mx-auto mb-10 max-w-2xl text-center">
-        <span className="eyebrow"><span className="eyebrow-dot" /> Математика · 5–11 класи</span>
-        <h1 className="mt-5 text-4xl font-bold tracking-tight text-slate-800 sm:text-5xl">Теорія математики</h1>
+        <h1 className="text-4xl font-bold tracking-tight text-slate-800 sm:text-5xl">Теорія математики</h1>
         <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
           Обирай тему, щоб повторити головні правила, поняття та формули.
         </p>
