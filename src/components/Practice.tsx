@@ -226,7 +226,7 @@ export default function Practice() {
       let selectedGrade = stats.grade;
       if (selectedGrade === null) {
         const cached = Number(localStorage.getItem(gradeStorageKey(user.uid)));
-        if (Number.isInteger(cached) && cached >= 5 && cached <= 9) {
+        if (Number.isInteger(cached) && cached >= 5 && cached <= 11) {
           selectedGrade = cached;
           await saveUserGrade(user.uid, cached);
         }
@@ -250,8 +250,9 @@ export default function Practice() {
     );
   }
 
-  const sessionItems = grade === null ? [] : exercises.filter((exercise) =>
-    exercise.grade >= grade - 1 && exercise.grade <= grade + 1 && (!topicId || exercise.topicId === topicId),
+  const gradeRange = grade === null ? null : grade >= 10 ? [grade, grade] : [grade - 1, grade + 1];
+  const sessionItems = gradeRange === null ? [] : exercises.filter((exercise) =>
+    exercise.grade >= gradeRange[0] && exercise.grade <= gradeRange[1] && (!topicId || exercise.topicId === topicId),
   );
 
   return (

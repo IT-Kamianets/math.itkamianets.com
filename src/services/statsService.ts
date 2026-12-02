@@ -69,12 +69,12 @@ export async function getUserStats(userId: string): Promise<UserStats> {
     xp: typeof data.xp === 'number' ? data.xp : 0,
     solvedTasks: typeof data.solvedTasks === 'number' ? data.solvedTasks : 0,
     league: typeof data.league === 'string' ? data.league : getLeagueByXp(typeof data.xp === 'number' ? data.xp : 0).name,
-    grade: typeof data.grade === 'number' && data.grade >= 5 && data.grade <= 9 ? data.grade : null,
+    grade: typeof data.grade === 'number' && data.grade >= 5 && data.grade <= 11 ? data.grade : null,
   };
 }
 
 export async function saveUserGrade(userId: string, grade: number): Promise<void> {
-  if (!Number.isInteger(grade) || grade < 5 || grade > 9) throw new Error('Клас має бути від 5 до 9.');
+  if (!Number.isInteger(grade) || grade < 5 || grade > 11) throw new Error('Клас має бути від 5 до 11.');
   await setDoc(doc(db, 'users', userId), { grade }, { merge: true });
 }
 

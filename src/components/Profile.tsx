@@ -62,7 +62,7 @@ export default function Profile() {
         .then(async (loadedStats) => {
           if (loadedStats.grade === null) {
             const cached = Number(localStorage.getItem(gradeStorageKey(currentUser.uid)));
-            if (Number.isInteger(cached) && cached >= 5 && cached <= 9) loadedStats = { ...loadedStats, grade: cached };
+            if (Number.isInteger(cached) && cached >= 5 && cached <= 11) loadedStats = { ...loadedStats, grade: cached };
           }
           const currentLeague = getLeagueByXp(loadedStats.xp);
           if (loadedStats.league !== currentLeague.name) {

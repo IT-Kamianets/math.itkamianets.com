@@ -4,7 +4,7 @@ export default function PagePlaceholder({ title, description, eyebrow = 'Тві�
   return (
     <section className="hero" aria-labelledby="page-title">
       <div className="hero-copy">
-        <span className="eyebrow"><span className="eyebrow-dot" /> Математика · 5–9 класи</span>
+        <span className="eyebrow"><span className="eyebrow-dot" /> Математика · 5–11 класи</span>
         <h1 id="page-title">{title}</h1>
         <p className="hero-description">{description}</p>
       </div>

@@ -18,7 +18,7 @@ export default function Home() {
     <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
       <section className="grid items-center gap-10 py-12 md:grid-cols-2 md:gap-12 md:py-20">
         <div className="text-center md:text-left">
-          <span className="eyebrow"><span className="eyebrow-dot" /> Математика · 5–9 класи</span>
+          <span className="eyebrow"><span className="eyebrow-dot" /> Математика · 5–11 класи</span>
           <h1 className="mt-6 text-4xl font-bold leading-tight tracking-tight text-slate-800 sm:text-5xl lg:text-6xl">
             Твій шлях до математики починається <span className="text-orange-500">тут</span>
           </h1>

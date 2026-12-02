@@ -34,7 +34,7 @@ export default function GradeSelector({ userId, onSaved, onCancel }: GradeSelect
         <h2 id="grade-selector-title" className="mt-2 text-2xl font-extrabold text-slate-800 sm:text-3xl">В якому ти класі?</h2>
         <p className="mt-2 text-slate-500">Підберемо завдання відповідного рівня.</p>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {[5, 6, 7, 8, 9].map((grade) => <button key={grade} type="button" disabled={saving} onClick={() => void chooseGrade(grade)} className="rounded-2xl border-2 border-orange-100 bg-orange-50 px-4 py-5 text-lg font-extrabold text-orange-700 transition hover:-translate-y-0.5 hover:border-orange-400 hover:bg-orange-100 disabled:cursor-wait disabled:opacity-60">{grade} клас</button>)}
+          {[5, 6, 7, 8, 9, 10, 11].map((grade) => <button key={grade} type="button" disabled={saving} onClick={() => void chooseGrade(grade)} className="rounded-2xl border-2 border-orange-100 bg-orange-50 px-4 py-5 text-lg font-extrabold text-orange-700 transition hover:-translate-y-0.5 hover:border-orange-400 hover:bg-orange-100 disabled:cursor-wait disabled:opacity-60">{grade} клас</button>)}
         </div>
         {error && <p role="alert" className="mt-4 text-sm font-semibold text-rose-700">{error}</p>}
         {saving && <p role="status" className="mt-4 text-sm text-slate-500">Зберігаємо твій клас…</p>}

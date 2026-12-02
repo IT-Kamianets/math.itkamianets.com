@@ -1,20 +1,27 @@
+import { useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import { Link, useParams } from 'react-router-dom';
 import { topics } from '../data/topics';
+import { auth } from '../firebase';
+import { getUserStats } from '../services/statsService';
+import { gradeStorageKey } from './GradeSelector';
 import MathText from './MathText';
 
-function TopicList() {
+function TopicList({ grade, loading }: { grade: number | null; loading: boolean }) {
+  const visibleTopics = grade === null ? topics : topics.filter((topic) => topic.grade === grade);
+
   return (
     <section className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8 md:py-16">
       <header className="mx-auto mb-10 max-w-2xl text-center">
-        <span className="eyebrow"><span className="eyebrow-dot" /> Математика · 5–9 класи</span>
+        <span className="eyebrow"><span className="eyebrow-dot" /> Математика · 5–11 класи</span>
         <h1 className="mt-5 text-4xl font-bold tracking-tight text-slate-800 sm:text-5xl">Теорія математики</h1>
         <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
-          Обирай тему, щоб повторити головні правила, поняття та формули.
+          {grade ? `Теми для ${grade} класу. ` : ''}Обирай тему, щоб повторити головні правила, поняття та формули.
         </p>
       </header>
 
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {topics.map((topic) => (
+      {loading ? <p className="py-10 text-center text-slate-500">Завантажуємо твій клас…</p> : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {visibleTopics.map((topic) => (
           <Link
             key={topic.id}
             to={`/theory/${topic.id}`}
@@ -31,7 +38,7 @@ function TopicList() {
             </span>
           </Link>
         ))}
-      </div>
+      </div>}
     </section>
   );
 }
@@ -80,6 +87,27 @@ function TopicDetail({ topicId }: { topicId: string }) {
 
 export default function Theory() {
   const { topicId } = useParams();
+  const [grade, setGrade] = useState<number | null>(null);
+  const [gradeLoading, setGradeLoading] = useState(!topicId);
 
-  return topicId ? <TopicDetail topicId={topicId} /> : <TopicList />;
+  useEffect(() => {
+    if (topicId) return;
+    return onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        setGrade(null);
+        setGradeLoading(false);
+        return;
+      }
+      void getUserStats(user.uid).then((stats) => {
+        let selectedGrade = stats.grade;
+        if (selectedGrade === null) {
+          const cached = Number(localStorage.getItem(gradeStorageKey(user.uid)));
+          if (Number.isInteger(cached) && cached >= 5 && cached <= 11) selectedGrade = cached;
+        }
+        setGrade(selectedGrade);
+      }).catch(() => setGrade(null)).finally(() => setGradeLoading(false));
+    });
+  }, [topicId]);
+
+  return topicId ? <TopicDetail topicId={topicId} /> : <TopicList grade={grade} loading={gradeLoading} />;
 }
