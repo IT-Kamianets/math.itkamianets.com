@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 
 const links = [
@@ -9,27 +8,21 @@ const links = [
 ];
 
 export default function Navbar() {
-  const [menuOpen, setMenuOpen] = useState(false);
-
   return (
     <header className="site-header">
       <div className="nav-shell">
-        <Link to="/" className="brand" aria-label="MathAdd — головна" onClick={() => setMenuOpen(false)}>
+        <Link to="/" className="brand" aria-label="MathAdd — головна">
           <span className="brand-icon" aria-hidden="true">📐</span>
           <span><span className="brand-math">Math</span><span className="brand-add">Add</span></span>
         </Link>
 
-        <nav className={`nav-links ${menuOpen ? 'nav-links--open' : ''}`} aria-label="Основна навігація">
+        <nav className="nav-links hidden md:flex" aria-label="Основна навігація">
           {links.map(({ to, label }) => (
-          <NavLink key={to} to={to} onClick={() => setMenuOpen(false)} className={({ isActive }) => `nav-link${isActive ? ' nav-link--active' : ''}`}>
+            <NavLink key={to} to={to} className={({ isActive }) => `nav-link${isActive ? ' nav-link--active' : ''}`}>
               {label}
             </NavLink>
           ))}
         </nav>
-
-        <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Закрити меню' : 'Відкрити меню'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
-          <span /><span /><span />
-        </button>
       </div>
     </header>
   );

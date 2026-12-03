@@ -4,6 +4,7 @@ import Button from './components/Button';
 import Home from './components/Home';
 import Glossary from './components/Glossary';
 import Navbar from './components/Navbar';
+import MobileNav from './components/MobileNav';
 import Practice from './components/Practice';
 import Theory from './components/Theory';
 
@@ -26,7 +27,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <Navbar />
-      <main className="main-content">
+      <main className="main-content pb-20 md:pb-0">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/practice" element={<Practice />} />
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
+      <MobileNav />
       <footer className="site-footer"><span>© 2026 MathAdd</span><span>Математика для 5–11 класів</span></footer>
     </div>
   );

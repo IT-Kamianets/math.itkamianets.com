@@ -34,8 +34,6 @@ a { color: inherit; text-decoration: none; }
 .button--primary:hover { background: #df5d14; box-shadow: 0 7px 16px rgb(242 110 33 / 27%); }
 .button--outline { color: #e96319; border-color: #f26e21; background: transparent; }
 .button--outline:hover { background: #fff3eb; }
-.menu-toggle { display: none; border: 0; background: transparent; padding: 8px; cursor: pointer; }
-.menu-toggle span { display: block; width: 22px; height: 2px; margin: 5px 0; background: #334155; border-radius: 2px; }
 .main-content { flex: 1; width: 100%; display: flex; align-items: center; }
 .hero { width: 100%; max-width: 1050px; margin: 0 auto; padding: 74px 28px 62px; }
 .hero-copy { max-width: 700px; margin: 0 auto 44px; text-align: center; }
@@ -86,11 +84,7 @@ a { color: inherit; text-decoration: none; }
   .site-header { height: 68px; }
   .nav-shell { padding: 0 18px; justify-content: space-between; gap: 15px; }
   .brand { font-size: 21px; }
-  .menu-toggle { display: block; }
-  .nav-links { position: absolute; top: 68px; left: 0; right: 0; height: auto; padding: 8px 18px 18px; display: none; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; background: #fff; box-shadow: 0 12px 18px rgb(31 41 55 / 8%); }
-  .nav-links--open { display: flex; }
-  .nav-link { height: auto; padding: 14px 8px; border-bottom: 1px solid #f0f2f5; }
-  .nav-link--active::after { left: 0; right: auto; top: 12px; bottom: 12px; width: 3px; height: auto; border-radius: 4px; }
+  .nav-links { display: none; }
   .hero { padding: 55px 20px 44px; }
   .hero-copy { margin-bottom: 32px; }
   .hero h1 { letter-spacing: -1.6px; }
@@ -105,4 +99,14 @@ a { color: inherit; text-decoration: none; }
 
 @media (max-width: 390px) {
   .hero h1 { font-size: 34px; }
+}
+
+.mobile-nav { display: none; position: fixed; z-index: 20; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); align-items: stretch; justify-content: space-around; border-top: 1px solid #edf0f4; background: #fff; box-shadow: 0 -6px 20px rgb(31 41 55 / 8%); }
+.mobile-nav-link { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px 2px; color: #7b8492; font-size: 11px; font-weight: 700; line-height: 1.2; transition: color .18s ease; }
+.mobile-nav-link svg { width: 22px; height: 22px; }
+.mobile-nav-link--active { color: #f26e21; }
+
+@media (max-width: 767px) {
+  .nav-links { display: none; }
+  .mobile-nav { display: flex; }
 }
