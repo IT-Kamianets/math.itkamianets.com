@@ -14,8 +14,7 @@ export default function Glossary() {
   return (
     <section className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 md:py-14">
       <header className="mx-auto mb-9 max-w-3xl text-center">
-        <span className="eyebrow"><span className="eyebrow-dot" /> Математичний словник</span>
-        <h1 className="mt-5 text-3xl font-bold tracking-tight text-slate-800 sm:text-4xl">Глосарій</h1>
+        <h1 className="mt-0 text-3xl font-bold tracking-tight text-slate-800 sm:text-4xl">Глосарій</h1>
         <p className="mt-3 text-slate-600">Основні математичні поняття з короткими поясненнями та прикладами.</p>
       </header>
 
